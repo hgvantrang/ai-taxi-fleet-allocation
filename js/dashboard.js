@@ -46,15 +46,19 @@ function render(d) {
   if(d.zones.length) working(d.zones[0]);
 }
 async function ask(question){
+  const scenario=$("mode").value==="scenario"&&Boolean(api);
+  $("rehearsal-panel").hidden=!scenario;
+  const rehearsal=scenario&&$("use-overrides").checked?{zone:161,rain:$("rain-input").valueAsNumber,vehicles:$("stock-input").valueAsNumber}:undefined;
   const seq=++request;clearPlan();show("ai-state","Awaiting response");show("status","Fetching fleet configuration and next-hour weatherâ€¦");
   try{
-    const resp=await fetch(api+"/api/ask",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({question,mode:$("mode").value})});
+    const resp=await fetch(api+"/api/ask",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({question,mode:$("mode").value,rehearsal})});
     const data=await resp.json();
     if(seq!==request)return;
     if(!resp.ok)throw Error(data.error||"Source unavailable.");
     render(data.decision); show("ai-state",data.ai_status==="available"?"Workers AI ? verified rationale":"AI "+data.ai_status+" ? deterministic evidence"); show("answer",data.answer);
   }catch(e){if(seq!==request)return;show("ai-state","AI unavailable");show("status","Manual review Â· "+e.message);$("status").classList.add("warn");show("empty","Allocation unavailable until both sources are valid.");}
 }
+$("apply-rehearsal").onclick=()=>ask("Rehearse next hour allocation");
 $("refresh").onsubmit=e=>{e.preventDefault();ask("Next hour allocation");};
 $("mode").onchange=()=>ask("Next hour allocation");
 $("ask").onsubmit=e=>{e.preventDefault();ask($("question").value);};
